@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activation Functions Dashboard (Compact Grid)</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --bg-color: #f1f3f5;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --step-color: #9B59B6;
+            --sigmoid-color: #0275D8;
+            --tanh-color: #D9534F;
+            --relu-color: #5CB85C;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden; /* Lock viewport to remove scrolling entirely */
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            max-height: 98vh;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        header {
+            text-align: center;
+            margin: 0;
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            margin: 0;
+            font-size: 1.6rem;
+        }
+
+        header p {
+            margin: 2px 0 0 0;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* 3 column layout structure */
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            height: 85vh;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 0; /* Important context restriction for nested grid scaling */
+        }
+
+        /* Target cards to form outer four corners */
+        #cardStep { grid-column: 1; grid-row: 1; border-top: 4px solid var(--step-color); }
+        #cardSigmoid { grid-column: 3; grid-row: 1; border-top: 4px solid var(--sigmoid-color); }
+        #cardTanh { grid-column: 1; grid-row: 2; border-top: 4px solid var(--tanh-color); }
+        #cardReLU { grid-column: 3; grid-row: 2; border-top: 4px solid var(--relu-color); }
+
+        /* The central controller spanning two row frames tall */
+        .control-panel {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            border: 2px dashed #b0b8c0;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .equation {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #f1f1f1;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin: 2px 0 6px 0;
+            color: #555;
+            text-align: center;
+        }
+
+        .slider-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        input[type="range"] {
+            width: 85%;
+            height: 10px;
+            border-radius: 5px;
+            outline: none;
+            cursor: pointer;
+            accent-color: var(--primary-color);
+        }
+
+        .value-display {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            background: #eef1f4;
+            padding: 5px 20px;
+            border-radius: 8px;
+            border: 1px solid #d1d8e0;
+        }
+
+        .live-output {
+            font-weight: bold;
+            font-size: 1rem;
+            margin-top: 6px;
+            padding: 4px 12px;
+            border-radius: 15px;
+            background-color: #f0f0f0;
+            width: 80%;
+            text-align: center;
+        }
+
+        .canvas-container {
+            width: 100%;
+            flex-grow: 1;
+            min-height: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            background-color: #ffffff;
+            border: 1px solid #e8ebe0;
+            border-radius: 4px;
+            width: 100%;
+            height: 100%;
+            max-height: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Activation Functions Visualizer</h1>
+    </header>
+
+    <div class="dashboard-grid">
+        <!-- 1. Binary Step -->
+        <div class="card" id="cardStep">
+            <div class="card-title" style="color: var(--step-color);">Binary Step</div>
+            <div class="equation">f(x) = x &ge; 0 ? 1 : 0</div>
+            <div class="canvas-container">
+                <canvas id="canvasStep"></canvas>
+            </div>
+            <div class="live-output" id="outStep">Output: 1.0000</div>
+        </div>
+
+        <!-- Central Controller Dashboard Block Element -->
+        <div class="control-panel">
+            <div class="slider-container">
+                <label for="inputSlider" style="font-weight: 700; font-size: 1.2rem; color: var(--primary-color);">Master Controller</label>
+                <div class="value-display">x = <span id="currentX">0.0</span></div>
+                <input type="range" id="inputSlider" min="-4" max="4" step="0.1" value="0">
+                <span style="font-size: 0.85rem; color:#888; text-align: center;">Slide left or right to calculate across charts concurrently.</span>
+            </div>
+        </div>
+
+        <!-- 2. Sigmoid -->
+        <div class="card" id="cardSigmoid">
+            <div class="card-title" style="color: var(--sigmoid-color);">Sigmoid</div>
+            <div class="equation">σ(x) = 1 / (1 + e^-x)</div>
+            <div class="canvas-container">
+                <canvas id="canvasSigmoid"></canvas>
+            </div>
+            <div class="live-output" id="outSigmoid">Output: 0.5000</div>
+        </div>
+
+        <!-- 3. Tanh -->
+        <div class="card" id="cardTanh">
+            <div class="card-title" style="color: var(--tanh-color);">Tanh</div>
+            <div class="equation">tanh(x) = (e^x - e^-x) / (e^x + e^-x)</div>
+            <div class="canvas-container">
+                <canvas id="canvasTanh"></canvas>
+            </div>
+            <div class="live-output" id="outTanh">Output: 0.0000</div>
+        </div>
+
+        <!-- 4. ReLU -->
+        <div class="card" id="cardReLU">
+            <div class="card-title" style="color: var(--relu-color);">ReLU</div>
+            <div class="equation">f(x) = max(0, x)</div>
+            <div class="canvas-container">
+                <canvas id="canvasReLU"></canvas>
+            </div>
+            <div class="live-output" id="outRelu">Output: 0.0000</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const slider = document.getElementById('inputSlider');
+    const xDisplay = document.getElementById('currentX');
+
+    const config = {
+        xMin: -4,
+        xMax: 4,
+        padding: 35
+    };
+
+    const mathFx = {
+        step: x => x >= 0 ? 1.0 : 0.0,
+        sigmoid: x => 1 / (1 + Math.exp(-x)),
+        tanh: x => Math.tanh(x),
+        relu: x => Math.max(0, x)
+    };
+
+    function drawGraph(canvasId, type, currentX, color, yMin, yMax) {
+        const canvas = document.getElementById(canvasId);
+        
+        // Dynamically match resolution adjustments to container parameters
+        const rect = canvas.parentNode.getBoundingClientRect();
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        ctx.clearRect(0, 0, W, H);
+
+        function toPixelX(x) {
+            return config.padding + ((x - config.xMin) / (config.xMax - config.xMin)) * (W - 2 * config.padding);
+        }
+        function toPixelY(y) {
+            return H - config.padding - ((y - yMin) / (yMax - yMin)) * (H - 2 * config.padding);
+        }
+
+        // Draw structural background matrix grid grid lines
+        ctx.strokeStyle = '#f1f3f5';
+        ctx.lineWidth = 1;
+        for (let val = config.xMin; val <= config.xMax; val++) {
+            ctx.beginPath();
+            ctx.moveTo(toPixelX(val), toPixelY(yMin));
+            ctx.lineTo(toPixelX(val), toPixelY(yMax));
+            ctx.stroke();
+        }
+
+        // Central main coordinates reference lines
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        
+        ctx.beginPath();
+        ctx.moveTo(toPixelX(config.xMin), toPixelY(0));
+        ctx.lineTo(toPixelX(config.xMax), toPixelY(0));
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(toPixelX(0), toPixelY(yMin));
+        ctx.lineTo(toPixelX(0), toPixelY(yMax));
+        ctx.stroke();
+
+        // Label layout formatting definitions
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+
+        [-4, -2, 2, 4].forEach(v => {
+            ctx.fillText(v, toPixelX(v), toPixelY(yMin) + 4);
+        });
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        [yMin, 0, yMax].forEach(v => {
+if(v >= yMin && v <= yMax) {
+ctx.fillText(v.toFixed(1), toPixelX(config.xMin) - 6, toPixelY(v));
+}
+});
+// Plot mathematical functional curve trace lines
+ctx.strokeStyle = color;
+ctx.lineWidth = 3;
+ctx.beginPath();
+if (type === 'step') {
+ctx.moveTo(toPixelX(config.xMin), toPixelY(0));
+ctx.lineTo(toPixelX(-0.01), toPixelY(0));
+ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(toPixelX(0), toPixelY(1));
+ctx.lineTo(toPixelX(config.xMax), toPixelY(1));
+ctx.stroke();
+ctx.lineWidth = 2;
+ctx.strokeStyle = color;
+ctx.beginPath();
+ctx.arc(toPixelX(0), toPixelY(0), 4, 0, 2 * Math.PI);
+ctx.fillStyle = '#ffffff';
+ctx.fill();
+ctx.stroke();
+ctx.beginPath();
+ctx.arc(toPixelX(0), toPixelY(1), 4, 0, 2 * Math.PI);
+ctx.fillStyle = color;
+ctx.fill();
+ctx.stroke();
+} else {
+let first = true;
+for (let px = config.xMin; px <= config.xMax; px += 0.05) {
+let py = mathFx[type](px);
+if (first) {
+ctx.moveTo(toPixelX(px), toPixelY(py));
+first = false;
+} else {
+ctx.lineTo(toPixelX(px), toPixelY(py));
+}
+}
+ctx.stroke();
+}
+// Active parameter tracking highlight point dot
+const curY = mathFx[type](currentX);
+ctx.beginPath();
+ctx.arc(toPixelX(currentX), toPixelY(curY), 5, 0, 2 * Math.PI);
+ctx.fillStyle = color;
+ctx.strokeStyle = '#ffffff';
+ctx.lineWidth = 1.5;
+ctx.fill();
+ctx.stroke();
+
+document.getElementById('out' + type.charAt(0).toUpperCase() + type.slice(1)).innerText = `Output: ${curY.toFixed(4)}`;}
+
+function renderAll() {
+const x = parseFloat(slider.value);
+xDisplay.innerText = x.toFixed(1);
+drawGraph('canvasStep', 'step', x, '#9B59B6', -0.5, 1.5);
+drawGraph('canvasSigmoid', 'sigmoid', x, '#0275D8', -0.2, 1.2);
+drawGraph('canvasTanh', 'tanh', x, '#D9534F', -1.5, 1.5);
+drawGraph('canvasReLU', 'relu', x, '#5CB85C', -0.5, 4.2);
+}
+slider.addEventListener('input', renderAll);
+window.addEventListener('load', renderAll);
+window.addEventListener('resize', renderAll); // Keep graphs properly adjusted during browser resize
+
+</script>
